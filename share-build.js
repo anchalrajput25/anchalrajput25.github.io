@@ -1,0 +1,21 @@
+// Builds dist/: a shareable copy of the portfolio with no resume, GitHub links or Claude-specific tags.
+const fs=require('fs'),path=require('path');
+const out='dist';fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out);
+fs.cpSync('img',path.join(out,'img'),{recursive:true});
+fs.copyFileSync('meadowlive.js',path.join(out,'meadowlive.js'));
+let h=fs.readFileSync('index.html','utf8');
+const rep=(re,s)=>{if(!re.test(h))console.warn('no match:',re);h=h.replace(re,s);};
+rep(/<meta name="claude:[^>]*>\n?/g,'');
+rep(/<div class="kc"><a class="key" id="k(GitHub|Resume)"[\s\S]*?<\/p><\/div>\n?/g,'');
+rep(/<img src="resume\/resume\.webp"[^>]*>/,'');
+rep(/<a [^>]*href="(https:\/\/github\.com|resume\/)[^"]*"[^>]*>[\s\S]*?<\/a>/g,'');
+rep(/,alt:\['[^']*','https:\/\/github\.com[^']*'\]/g,'');
+rep(/,?\['[^']*','https:\/\/github\.com[^']*'\]/g,'');
+h=h.replace(/links:\[,/g,'links:[');
+rep(/if\(k==='g'\)document\.getElementById\('appGitHub'\)\.click\(\);\s*/,'');
+rep(/,g:'kGitHub'/,'');rep(/,r:'kResume'/,'');
+rep(/document\.getElementById\(id\)\.addEventListener\('click',\(\)=>tick\(\)\)/,"document.getElementById(id)?.addEventListener('click',()=>tick())");
+h=h.replace(/<kbd>G<\/kbd>/g,'').replace(/<kbd>R<\/kbd>/g,'');
+if(/github\.com|resume\.webp|Resume\.pdf/.test(h))console.warn('leftover:',h.match(/.{40}(github\.com|resume\.webp|Resume\.pdf).{40}/g));
+fs.writeFileSync(path.join(out,'index.html'),h);
+console.log('built',h.length);
